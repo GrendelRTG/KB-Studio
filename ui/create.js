@@ -23,6 +23,13 @@ const PAGE_GROUPS = [['Printing', ['letter', 'letter-landscape', 'half', 'quarte
 const SOCIAL_SCALE = 2;
 const isSocial = key => key.startsWith('social-');
 const FONTS = ['Lexend', 'Andika', 'Atkinson Hyperlegible', 'Comic Neue', 'Fredoka', 'Balsamiq Sans', 'Nunito', 'Lora', 'Patrick Hand', 'Caveat', 'Roboto Slab'];
+// Fonts installed on this computer (Microsoft's, JetBrains Mono…) are listed after the bundled ones. The page is
+// drawn into pictures for PDF and print, so any font the screen can show also prints.
+let systemFonts = [];
+const systemFontsReady = invoke('system_fonts').then(list => {
+  if (Array.isArray(list)) systemFonts = list.filter(f => typeof f === 'string' && f.length <= 64 && !FONTS.includes(f));
+}).catch(() => {});
+const knownFont = f => FONTS.includes(f) || systemFonts.includes(f);
 // Generated offline from Unicode 15.0 emoji-test.txt; assets stay local.
 let emojiEntries = [], emojiPage = 0;
 const emojiReady = fetch('emoji-index.json').then(r => { if (!r.ok) throw Error('clip art index missing'); return r.json(); }).then(entries => { emojiEntries = entries; });
@@ -1758,7 +1765,7 @@ async function useTemplate(name, source) {
 }
 
 // ---- What's new, shown once ----
-const WHATS_NEW = 41;
+const WHATS_NEW = 42;
 function paintWhatsNew() { $('#create-whatsnew').hidden = mode !== 'create' || settings.seen >= WHATS_NEW; }
 $('#whatsnew-ok').onclick = () => { settings.seen = WHATS_NEW; saveSettings(); paintWhatsNew(); };
 
@@ -1901,8 +1908,9 @@ function paintBw() { $('#create-stage').classList.toggle('bw', $('#create-bw').c
 
 async function loadSettings() {
   const s = await invoke('load_create_settings').catch(() => null);
+  await systemFontsReady; // a favourite may be an installed font
   settingsLoaded = true;
-  if (s && typeof s === 'object') settings = { colours: Array.isArray(s.colours) ? s.colours.filter(c => hex(c)).slice(0, 12) : [], fonts: Array.isArray(s.fonts) ? s.fonts.filter(f => FONTS.includes(f)) : [], seen: Number.isInteger(s.seen) ? s.seen : 0, rulers: s.rulers === true, closed: Array.isArray(s.closed) ? s.closed.filter(x => typeof x === 'string').slice(0, 20) : ['frames', 'grids', 'graphics'], projects: cleanProjects(s.projects), lastClass: typeof s.lastClass === 'string' ? s.lastClass.slice(0, 80) : '', backup: s.backup, classroom: s.classroom, words: Array.isArray(s.words) ? s.words.filter(w => typeof w === 'string' && w).slice(-2000) : [] };
+  if (s && typeof s === 'object') settings = { colours: Array.isArray(s.colours) ? s.colours.filter(c => hex(c)).slice(0, 12) : [], fonts: Array.isArray(s.fonts) ? s.fonts.filter(knownFont) : [], seen: Number.isInteger(s.seen) ? s.seen : 0, rulers: s.rulers === true, closed: Array.isArray(s.closed) ? s.closed.filter(x => typeof x === 'string').slice(0, 20) : ['frames', 'grids', 'graphics'], projects: cleanProjects(s.projects), lastClass: typeof s.lastClass === 'string' ? s.lastClass.slice(0, 80) : '', backup: s.backup, classroom: s.classroom, words: Array.isArray(s.words) ? s.words.filter(w => typeof w === 'string' && w).slice(-2000) : [] };
   paintWhatsNew();
   if (typeof paintFolds === 'function') paintFolds();
 }
@@ -1910,8 +1918,11 @@ async function loadSettings() {
 let settingsLoaded = false;
 const saveSettings = () => settingsLoaded ? invoke('save_create_settings', { settings }).catch(() => {}) : Promise.resolve();
 function paintFonts() {
+  const option = f => Object.assign(document.createElement('option'), { value: f, textContent: (settings.fonts.includes(f) ? '★ ' : '') + f });
   const sorted = [...settings.fonts, ...FONTS.filter(f => !settings.fonts.includes(f))];
-  $('#prop-font').replaceChildren(...sorted.map(f => Object.assign(document.createElement('option'), { value: f, textContent: (settings.fonts.includes(f) ? '★ ' : '') + f })),
+  const installed = systemFonts.filter(f => !settings.fonts.includes(f));
+  $('#prop-font').replaceChildren(...sorted.map(option),
+    ...(installed.length ? [Object.assign(document.createElement('optgroup'), { label: 'On this computer' })] : []).map(g => (g.append(...installed.map(option)), g)),
     ...designFamilies().map(f => Object.assign(document.createElement('option'), { value: f, textContent: f + ' (in this design)' })));
 }
 // One colour for the selection, or the background when nothing is selected. Lines and hollow text take it as their outline.

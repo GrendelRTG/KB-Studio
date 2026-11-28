@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+
+- Create's font menu lists the fonts installed on this computer under On this computer, after KB Studio's own eleven: Microsoft's fonts, JetBrains Mono, or any font you install. Any of them can be a favourite (★). PDFs and prints show them too, because each page is drawn into a picture first. A design that uses one shows a stand-in font on a computer that doesn't have it.
+- Updates now come from the repository's current address.
+
 ## 1.2.0
 
 - Classroom's Puzzles and worksheets has a Number strip puzzle, under Thinking and puzzles: choose a photo and it is cut into 5 or 10 strips with a number under each (counting in ones, twos, fives or tens). The children cut the strips out and put them in counting order to make the picture again. Each photo you choose makes its own page.

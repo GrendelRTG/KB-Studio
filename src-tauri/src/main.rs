@@ -1346,6 +1346,29 @@ fn save_create_settings(app: AppHandle, settings: Value) -> Result<(), String> {
     write_atomic(&dir.join("create.json"), settings.to_string().as_bytes())
 }
 
+/// Font families installed on this computer that can write English, for Create's font list.
+/// Asks fontconfig (`fc-list`), which every Linux desktop has; no list if it can't be run.
+#[tauri::command]
+async fn system_fonts() -> Vec<String> {
+    let Ok(out) = desktop::host("fc-list").args(["--format", "%{family[0]}\n", ":lang=en"]).output() else {
+        return Vec::new();
+    };
+    font_families(&String::from_utf8_lossy(&out.stdout))
+}
+
+/// One name per family, sorted the way a person reads them; hidden (`.`-named) and overlong names skipped.
+fn font_families(listing: &str) -> Vec<String> {
+    let mut names: Vec<String> = listing
+        .lines()
+        .map(str::trim)
+        .filter(|n| !n.is_empty() && !n.starts_with('.') && n.chars().count() <= 64)
+        .map(String::from)
+        .collect();
+    names.sort_by_key(|n| n.to_lowercase());
+    names.dedup();
+    names
+}
+
 #[tauri::command]
 fn app_version(app: AppHandle) -> String {
     app.package_info().version.to_string()
@@ -1495,6 +1518,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             app_version,
+            system_fonts,
             check_update,
             install_update,
             quit,
@@ -1541,6 +1565,12 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn font_families_are_sorted_once_without_hidden_names() {
+        let listing = "JetBrains Mono\nArial\n.Hidden UI\n\nJetBrains Mono\n  Carlito \narial black\n";
+        assert_eq!(font_families(listing), ["Arial", "arial black", "Carlito", "JetBrains Mono"]);
+    }
 
     #[test]
     fn file_uris_are_percent_encoded() {
