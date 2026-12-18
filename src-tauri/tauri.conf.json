@@ -13,7 +13,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJEQ0QxNkE5ODk1MUM0NkQKUldSdHhGR0pxUmJOTGRWdjJYUVBXY3RBTFh6YXhjNTJyRXZ2bDVRV2doQWhheDlhWjVzcW5yTmsK",
-      "endpoints": ["https://github.com/matthewjaybarr-png/shoot-studio/releases/latest/download/latest.json"],
+      "endpoints": ["https://github.com/GrendelRTG/KB-Studio/releases/latest/download/latest.json"],
       "requireSignedVersion": true
     }
   }

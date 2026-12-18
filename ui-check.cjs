@@ -3639,7 +3639,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
     let id = 0;
     const waiting = new Map();
-    socket.onmessage = e => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); };
+    socket.onmessage = e => { const m = JSON.parse(e.data); const done = waiting.get(m.id); if (typeof done === 'function') done(m); };
     const send = (method, params = {}) => new Promise(resolve => { waiting.set(++id, resolve); socket.send(JSON.stringify({ id, method, params })); });
     // A tab opened over DevTools starts hidden, and a hidden page gets no frames or IntersectionObserver callbacks.
     await send('Page.bringToFront'); await send('Emulation.setFocusEmulationEnabled', { enabled: true });

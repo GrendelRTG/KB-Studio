@@ -22,7 +22,12 @@ const mock = (0, eval)(mockLiteral);
 function assemble(uiDir) {
   const ui = f => fs.readFileSync(path.join(uiDir, f), 'utf8');
   let html = ui('index.html').replace('<link rel="stylesheet" href="style.css">', () => '<style>' + ui('style.css') + '</style>').replace('<head>', () => '<head><base href="file://' + uiDir + '/">');
-  html = html.replace(/<script src="([^"]+)"><\/script>/g, (m, f) => (f === 'develop.js' ? mock : '') + '<script>' + ui(f) + '</script>');
+  // Inline each <script src="f"></script> of our own index.html; split on the exact markup instead of an HTML regex.
+  html = html.split('<script src="').map((part, i) => {
+    if (!i) return part;
+    const f = part.slice(0, part.indexOf('"')), rest = part.slice(part.indexOf('</script>') + '</script>'.length);
+    return (f === 'develop.js' ? mock : '') + '<script>' + ui(f) + '</script>' + rest;
+  }).join('');
   const at = html.lastIndexOf('</body>');
   return html.slice(0, at) + '<script>window.kbe = window.kbe || window.fabric; window.ENGINE = window.fabric ? "fabric" : "kbe";</script>' + html.slice(at);
 }
@@ -131,7 +136,7 @@ window.H = {
       const file = path.join(temp, name + '.html'); fs.writeFileSync(file, assemble(uiDir));
       const target = await (await fetch('http://127.0.0.1:' + port + '/json/new?file://' + file, { method: 'PUT' })).json();
       const socket = new WebSocket(target.webSocketDebuggerUrl); await new Promise((res, rej) => { socket.onopen = res; socket.onerror = rej; });
-      let id = 0; const waiting = new Map(); socket.onmessage = e => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); };
+      let id = 0; const waiting = new Map(); socket.onmessage = e => { const m = JSON.parse(e.data); const done = waiting.get(m.id); if (typeof done === 'function') done(m); };
       const send = (method, params = {}) => new Promise(res => { waiting.set(++id, res); socket.send(JSON.stringify({ id, method, params })); });
       await send('Page.bringToFront'); await send('Emulation.setFocusEmulationEnabled', { enabled: true });
       const evalIn = async expr => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(name + ': ' + (r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text)); return r.result.result.value; };

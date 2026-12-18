@@ -125,7 +125,7 @@ Copy and paste: Ctrl+C copies a photo's settings and Ctrl+V pastes them, onto th
 
 ## Install (Zorin OS, Ubuntu and similar)
 
-1. Download `KB.Studio_<version>_amd64.AppImage` from the [latest release](https://github.com/matthewjaybarr-png/KB-Studio/releases/latest).
+1. Download `KB.Studio_<version>_amd64.AppImage` from the [latest release](https://github.com/GrendelRTG/KB-Studio/releases/latest).
 2. Move it to `~/Applications/KB-Studio.AppImage` and make it executable: right-click → Properties → Permissions → "Allow executing file as program", or `chmod +x ~/Applications/KB-Studio.AppImage`.
 3. AppImages need FUSE 2. If the app doesn't start, install it: `sudo apt install libfuse2` on Zorin 17 / Ubuntu 22.04, or `sudo apt install libfuse2t64` on Ubuntu 24.04 and later.
 4. Start it once by double-clicking. KB Studio then adds itself to the app menu with its icon, and on Zorin OS and other GNOME desktops pins itself to the taskbar. It pins itself only once: if you unpin it, it stays unpinned. Each update refreshes the menu entry and icon, and if you move the AppImage, the next launch points the entry at the new place.

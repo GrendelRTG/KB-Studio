@@ -43,7 +43,7 @@ window.bench = (frames) => {
       const file = path.join(temp, name + dpr + '.html'); fs.writeFileSync(file, page(libs, ns));
       const target = await (await fetch('http://127.0.0.1:' + port + '/json/new?file://' + file, { method: 'PUT' })).json();
       const socket = new WebSocket(target.webSocketDebuggerUrl); await new Promise((res, rej) => { socket.onopen = res; socket.onerror = rej; });
-      let id = 0; const waiting = new Map(); socket.onmessage = e => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); };
+      let id = 0; const waiting = new Map(); socket.onmessage = e => { const m = JSON.parse(e.data); const done = waiting.get(m.id); if (typeof done === 'function') done(m); };
       const send = (method, params = {}) => new Promise(res => { waiting.set(++id, res); socket.send(JSON.stringify({ id, method, params })); });
       await send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 1200, deviceScaleFactor: dpr, mobile: false });
       const ev = async expr => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.result.exceptionDetails) throw new Error(name + ': ' + (r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text)); return r.result.result.value; };

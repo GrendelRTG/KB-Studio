@@ -1355,14 +1355,14 @@ fn app_version(app: AppHandle) -> String {
 #[derive(Default)]
 struct PendingUpdate(Mutex<Option<Update>>);
 
-/// Testing: KB_STUDIO_UPDATE_URL=<https latest.json url> checks there instead and accepts a
-/// self-signed certificate. The download must still carry a signature from our key.
+/// Testing: KB_STUDIO_UPDATE_URL=<https latest.json url> checks there instead. For a self-signed
+/// test feed, point SSL_CERT_FILE at its certificate (PEM) so it is trusted without turning off
+/// certificate checks. The download must still carry a signature from our key.
 fn updater(app: &AppHandle) -> tauri_plugin_updater::Result<Updater> {
     let builder = app.updater_builder();
     match std::env::var("KB_STUDIO_UPDATE_URL") {
         Ok(url) if !url.is_empty() => builder
             .endpoints(vec![url.parse::<tauri::Url>()?])?
-            .configure_client(|client| client.danger_accept_invalid_certs(true))
             .build(),
         _ => builder.build(),
     }

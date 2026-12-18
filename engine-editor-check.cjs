@@ -33,7 +33,7 @@ const KEYS = { Backspace: 8, Delete: 46, Enter: 13, ArrowLeft: 37, ArrowUp: 38, 
     const socket = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
     let id = 0; const waiting = new Map();
-    socket.onmessage = e => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); };
+    socket.onmessage = e => { const m = JSON.parse(e.data); const done = waiting.get(m.id); if (typeof done === 'function') done(m); };
     const send = (method, params = {}) => new Promise(resolve => { waiting.set(++id, resolve); socket.send(JSON.stringify({ id, method, params })); });
     await send('Page.bringToFront'); await send('Emulation.setFocusEmulationEnabled', { enabled: true });
     const ev = async expr => { const m = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); if (m.result?.exceptionDetails) throw new Error(JSON.stringify(m.result.exceptionDetails).slice(0, 400)); return m.result?.result?.value; };

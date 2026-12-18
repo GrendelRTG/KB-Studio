@@ -83,7 +83,7 @@ async function run(engine, dpr, temp) {
     const [port] = fs.readFileSync(portFile, 'utf8').split('\n');
     const target = await (await fetch('http://127.0.0.1:' + port + '/json/new?file://' + file, { method: 'PUT' })).json();
     const socket = new WebSocket(target.webSocketDebuggerUrl); await new Promise((res, rej) => { socket.onopen = res; socket.onerror = rej; });
-    let id = 0; const waiting = new Map(); socket.onmessage = e => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); };
+    let id = 0; const waiting = new Map(); socket.onmessage = e => { const m = JSON.parse(e.data); const done = waiting.get(m.id); if (typeof done === 'function') done(m); };
     const send = (method, params = {}) => new Promise(resolve => { waiting.set(++id, resolve); socket.send(JSON.stringify({ id, method, params })); });
     await send('Page.bringToFront'); await send('Emulation.setFocusEmulationEnabled', { enabled: true });
     await send('Emulation.setDeviceMetricsOverride', { width: 900, height: 700, deviceScaleFactor: dpr, mobile: false });
