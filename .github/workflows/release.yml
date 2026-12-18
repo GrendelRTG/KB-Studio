@@ -1,7 +1,9 @@
 # Push a tag like v0.1.1 to build, sign and publish a release. The installed app finds it through
 # releases/latest/download/latest.json, so releases must be published (not drafts or prereleases).
-# Run it by hand (workflow_dispatch) for a test build: the same signed AppImage, kept as a workflow
-# artifact and never published, so installed copies don't see it.
+# The Linux AppImage is built first; the Windows installer then joins the same release and adds
+# itself to latest.json, which keeps the Linux entry.
+# Run it by hand (workflow_dispatch) for a test build: the same signed AppImage and Windows
+# installer, kept as workflow artifacts and never published, so installed copies don't see them.
 name: release
 on:
   push:
@@ -69,4 +71,55 @@ jobs:
         with:
           name: test-build
           path: src-tauri/target/release/bundle/appimage/*.AppImage*
+          retention-days: 7
+  windows:
+    # After the Linux job, not beside it, so the two never race to create the release or to rewrite
+    # latest.json. tauri-action reads the latest.json already on the release and adds windows-x86_64
+    # to it, so installed Linux copies keep finding their update.
+    needs: release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Rust tests
+        run: cargo test --release --manifest-path src-tauri/Cargo.toml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # tauri.windows.conf.json adds the Windows settings: an installer (NSIS) for the current user only,
+      # no administrator password, and drags inside the page left to the page.
+      - uses: tauri-apps/tauri-action@v0
+        if: github.ref_type == 'tag'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tauriScript: npx --yes @tauri-apps/cli@2
+          args: --bundles nsis
+          tagName: ${{ github.ref_name }}
+          releaseName: KB Studio __VERSION__
+          releaseBody: See CHANGELOG.md for what changed.
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true
+      - name: Test build
+        if: github.event_name == 'workflow_dispatch'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tauriScript: npx --yes @tauri-apps/cli@2
+          args: --bundles nsis
+      - name: Keep the test build
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-build-windows
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe*
           retention-days: 7

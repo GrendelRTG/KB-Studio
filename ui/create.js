@@ -657,8 +657,20 @@ window.kbDropFiles = (paths, px, py) => {
     return importFiles(files, at || undefined);
   }).catch(error => { $('#create-saved').textContent = 'Could not add it: ' + error; });
 };
+// Files from the file manager reach the page itself where Tauri's drop handling is off (Windows, so that drags inside
+// the page work). One let go off the page area must not open in the window in place of the app: in Create it lands in
+// the middle, as kbDropFiles does on Linux. Drops the page area or a drawer took are already handled.
+addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+addEventListener('drop', e => {
+  if (!e.dataTransfer?.types.includes('Files') || e.defaultPrevented) return;
+  e.preventDefault();
+  if (mode !== 'create' || !board || !design || $('#create').inert || cropSession) return;
+  const files = droppedFiles(e.dataTransfer);
+  if (files.length) importFiles(files);
+  else $('#create-saved').textContent = 'Only pictures can be dropped here (PNG, JPEG, WebP or GIF)';
+});
 async function readDropped(uri) {
-  const last = uri.slice(uri.lastIndexOf('/') + 1), name = uri.startsWith('file://') ? decodeURIComponent(last) : last;
+  const last = uri.split(/[\\/]/).pop(), name = uri.startsWith('file://') ? decodeURIComponent(last) : last;
   return new File([new Uint8Array(await invoke('read_dropped', { uri }))], name, { type: pictureType(name) });
 }
 // The whole batch is one tracked job, so closing mid-import still waits for the files not started yet.
@@ -2048,9 +2060,10 @@ async function output(kind) {
     showSaved(files);
   } catch (error) { status.textContent = 'Could not make it: ' + error; }
 }
-const fileName = path => path.slice(path.lastIndexOf('/') + 1);
+// Saved paths come from the system: / between folders on Linux, \ on Windows.
+const fileName = path => path.split(/[\\/]/).pop();
 function showSaved(files) {
-  const folder = files[0].slice(0, files[0].lastIndexOf('/')) || '/';
+  const folder = files[0].replace(/[\\/][^\\/]*$/, '') || '/';
   $('#saved-what').textContent = files.length > 1 ? `Saved ${files.length} pictures` : `Saved “${fileName(files[0])}”`;
   $('#saved-where').textContent = 'in the ' + fileName(folder) + ' folder';
   $('#saved-path').textContent = folder;

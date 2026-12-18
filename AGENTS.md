@@ -60,6 +60,12 @@ whose open items aren't carried in the backlog, a doc or git.
 
 - Keep versions in `src-tauri/Cargo.toml`, its application entry in `Cargo.lock`,
   and `src-tauri/tauri.conf.json` aligned; record releases in `CHANGELOG.md`.
-- Release builds come only from `.github/workflows/release.yml` on Ubuntu 22.04
-  for Zorin OS 17 compatibility. Local builds do not validate signed updates.
+- Release builds come only from `.github/workflows/release.yml`: the AppImage on Ubuntu 22.04
+  for Zorin OS 17 compatibility, then the Windows installer, which joins the same release and
+  `latest.json`. Local builds do not validate signed updates.
+- Windows: `src-tauri/tauri.windows.conf.json` replaces the window entry of `tauri.conf.json`
+  whole (arrays are not merged), so keep the two windows alike; it differs only in
+  `dragDropEnabled: false`, which WebView2 needs for drags inside the page. Linux-only Rust
+  (GTK, gsettings, xdg-open, symlink tests) sits behind `cfg`; check the Windows build from Linux with
+  `cargo xwin clippy --all-targets --target x86_64-pc-windows-msvc --manifest-path src-tauri/Cargo.toml`.
 - Commit only when the owner asks; the owner pushes and tags.

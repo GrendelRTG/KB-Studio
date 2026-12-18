@@ -105,7 +105,7 @@ pub fn back_up(root: &Path, config: &Path, dest: &Path, stamp: &str) -> Result<M
         let _ = fs::remove_file(&temp);
         return Err(e);
     }
-    fs::rename(&temp, &path).map_err(|e| {
+    creations::rename_over(&temp, &path).map_err(|e| {
         let _ = fs::remove_file(&temp);
         format!("could not finish the backup: {e}")
     })?;

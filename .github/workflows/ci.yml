@@ -34,3 +34,19 @@ jobs:
         run: node ui-check.cjs || node ui-check.cjs
         env:
           CHROMIUM: google-chrome
+  windows:
+    # The Windows build compiles different code in places (no GTK, Explorer instead of xdg-open), so it
+    # is checked here, before a release publishes the Linux build and only then tries the Windows one.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Rust tests
+        run: cargo test --release --manifest-path src-tauri/Cargo.toml
+      - name: Lint
+        run: cargo clippy --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings

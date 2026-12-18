@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- KB Studio runs on Windows 10 and 11. Each release has a Windows installer (`KB.Studio_<version>_x64-setup.exe`) next to the AppImage; it installs for one Windows account without an administrator password, and updates itself from the same "Update now" bar. Open and Show in folder after a download use Explorer, and pictures dragged in from Explorer land where they are dropped. Nothing changes on Linux.
+
 ## 1.2.0
 
 - Classroom's Puzzles and worksheets has a Number strip puzzle, under Thinking and puzzles: choose a photo and it is cut into 5 or 10 strips with a number under each (counting in ones, twos, fives or tens). The children cut the strips out and put them in counting order to make the picture again. Each photo you choose makes its own page.

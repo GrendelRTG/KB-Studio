@@ -110,6 +110,7 @@ fn gsettings() -> Command {
 
 /// The title bar buttons the desktop asks for, such as "appmenu:minimize,maximize,close". The AppImage's own GLib
 /// can't read the system's settings, so without this GTK uses GNOME's built-in default: a close button alone.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))] // GTK title bars only
 pub fn button_layout() -> String {
     let asked = gsettings().args(["get", "org.gnome.desktop.wm.preferences", "button-layout"]).output().ok()
         .filter(|out| out.status.success())
@@ -118,6 +119,7 @@ pub fn button_layout() -> String {
 }
 
 /// What gsettings said, or all three buttons on the right when it said nothing usable.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))] // GTK title bars only
 pub fn layout_or_default(asked: Option<String>) -> String {
     match asked {
         Some(layout) if layout.contains(':') => layout,
@@ -201,6 +203,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)] // the app menu entry is Linux only; Windows cannot open a folder as a file to date it
     fn integrating_writes_the_entry_and_icons_and_is_quiet_when_nothing_changed() {
         let data = std::env::temp_dir().join(format!("kb-desktop-{}", std::process::id()));
         let _ = fs::remove_dir_all(&data);

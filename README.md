@@ -132,6 +132,14 @@ Copy and paste: Ctrl+C copies a photo's settings and Ctrl+V pastes them, onto th
 
 The AppImage file must belong to the user who runs it, so the app can replace it when it updates.
 
+## Install (Windows 10 and 11)
+
+1. Download `KB.Studio_<version>_x64-setup.exe` from the [latest release](https://github.com/GrendelRTG/KB-Studio/releases/latest).
+2. Double-click it. It installs for your own Windows account only, so it asks for no administrator password, and adds KB Studio to the Start menu.
+3. The installer is not signed with a paid Windows certificate, so Windows may show "Windows protected your PC" the first time. Click **More info**, then **Run anyway**.
+
+Designs are kept in `Documents\KB Studio`, as on Linux. Windows 10 and 11 already have the Microsoft Edge WebView2 component the app draws its window with; if a PC lacks it, the installer fetches it.
+
 ## Updates
 
 At launch the app checks the latest release. If a newer version exists, a bar offers "Update now"; one click downloads it, checks its signature and restarts into the new version. The app never restarts on its own, and shows nothing when offline. Updates are signed, and the app refuses any file not signed with the release key.
@@ -151,14 +159,14 @@ npx @tauri-apps/cli@2 dev                                   # run the app
 
 ## Releasing
 
-Release builds come only from CI (`.github/workflows/release.yml`, on Ubuntu 22.04), so they run on Zorin OS 17 and newer.
+Release builds come only from CI (`.github/workflows/release.yml`): the AppImage on Ubuntu 22.04, so it runs on Zorin OS 17 and newer, then the Windows installer on Windows. Windows-only settings (the installer, and leaving drags inside the page to the page) are in `src-tauri/tauri.windows.conf.json`. Its window entry replaces the one in `tauri.conf.json` rather than adding to it, so a change to the window there must be made in both files.
 
 1. Set the new version in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and the application entry in `src-tauri/Cargo.lock`, and add it to `CHANGELOG.md`.
 2. Run the Rust tests and the UI check; both must pass.
 3. Validate a local candidate in the packaged app: cropping and dialog focus, fonts and clip art, native clipboard and file drops, printing, and a representative large design. A local build does not validate signed updates.
 4. Commit, then tag and push: `git tag v0.1.1 && git push origin main v0.1.1`.
 
-CI builds the AppImage, signs it, and publishes a release with `latest.json`, which installed apps check. The workflow needs two repository secrets: `TAURI_SIGNING_PRIVATE_KEY` (the private key file's contents) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The matching public key is in `tauri.conf.json`. If the private key is lost, installed copies can no longer update and must be reinstalled by hand.
+CI builds the AppImage, signs it, and publishes a release with `latest.json`, which installed apps check. The Windows job then adds the signed installer to the same release and its entry to `latest.json`. Run the workflow by hand (Actions → release → Run workflow) for test builds of both, kept as workflow artifacts and not published. The workflow needs two repository secrets: `TAURI_SIGNING_PRIVATE_KEY` (the private key file's contents) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The matching public key is in `tauri.conf.json`. If the private key is lost, installed copies can no longer update and must be reinstalled by hand.
 
 ## Licence
 

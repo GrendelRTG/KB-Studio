@@ -1488,6 +1488,14 @@ const test = `<script>
     const notPicture = new DataTransfer(); notPicture.setData('text/uri-list', 'file:///home/me/notes.txt');
     $('#create-stage').dispatchEvent(new DragEvent('drop', { ...grey, dataTransfer: notPicture }));
     step($('#create-saved').textContent.startsWith('Only pictures can be dropped') && board.getObjects().length === 4, 'anything else says why nothing was added');
+    // Windows leaves file drops to the page (dragDropEnabled off): one let go outside the page area lands in the middle
+    // instead of opening in the window, and a drop the page area took is not added a second time (the counts above).
+    const offStage = new DataTransfer(); offStage.items.add(new File([png], 'outside.png', { type: 'image/png' }));
+    const outsideDrop = new DragEvent('drop', { dataTransfer: offStage, bubbles: true, cancelable: true });
+    document.body.dispatchEvent(outsideDrop);
+    step(outsideDrop.defaultPrevented, 'a file let go outside the page area does not open in the window');
+    await until(() => adding.size === 0 && board.getObjects().length === 5, 'a picture let go outside the page area lands in the middle');
+    board.remove(board.getObjects().at(-1)); commitDesign();
     // The real app: Rust hands over paths of files let go anywhere in Create.
     const dropCount = board.getObjects().length, stageBox = $('#create-stage').getBoundingClientRect();
     kbDropFiles(['/home/me/Pictures/leaf.png', '/home/me/notes.txt'], stageBox.left + 8, stageBox.top + 8);
