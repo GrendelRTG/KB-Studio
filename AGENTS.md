@@ -40,7 +40,7 @@ Needs Rust, Node.js, Chromium and Tauri 2 Linux system libraries (README.md, Dev
 - `src-tauri/src/cutout.rs`, `effects.rs`, `faces.rs`, `focus.rs`, `reshape.rs`,
   `see_through.rs`, `straighten.rs`: Create's photo tools (Cut out, Effects, Faces, Edit photo).
 - `src-tauri/src/creations.rs`, `pptx.rs`, `backup.rs`: designs, imports and backups;
-  `desktop.rs`: AppImage menu entry and dock pin.
+  `desktop.rs`: AppImage menu entry and dock pin; `windows_fonts.rs`: installed fonts on Windows.
 - Large files: `main.rs` and `create.js` (~2,200 lines), `app.js` (~1,200),
   `photocraft_remove.rs` (~1,400), `ui-check.cjs` (~3,300). Locate the symbol first,
   then read a relevant line range with `sed -n 'START,ENDp'`; do not read them whole.
@@ -60,6 +60,12 @@ whose open items aren't carried in the backlog, a doc or git.
 
 - Keep versions in `src-tauri/Cargo.toml`, its application entry in `Cargo.lock`,
   and `src-tauri/tauri.conf.json` aligned; record releases in `CHANGELOG.md`.
-- Release builds come only from `.github/workflows/release.yml` on Ubuntu 22.04
-  for Zorin OS 17 compatibility. Local builds do not validate signed updates.
+- Release builds come only from `.github/workflows/release.yml`: the AppImage on Ubuntu 22.04
+  for Zorin OS 17 compatibility, then the Windows installer, which joins the same release and
+  `latest.json`. Local builds do not validate signed updates.
+- Windows: `src-tauri/tauri.windows.conf.json` replaces the window entry of `tauri.conf.json`
+  whole (arrays are not merged), so keep the two windows alike; it differs only in
+  `dragDropEnabled: false`, which WebView2 needs for drags inside the page. Linux-only Rust
+  (GTK, gsettings, xdg-open, symlink tests) sits behind `cfg`; check the Windows build from Linux with
+  `cargo xwin clippy --all-targets --target x86_64-pc-windows-msvc --manifest-path src-tauri/Cargo.toml`.
 - Commit only when the owner asks; the owner pushes and tags.

@@ -1,6 +1,8 @@
 // KB Studio backend: Photos (shoot folders, previews, RAW pixels, ratings, edits) and the Create commands.
 // Originals are only ever opened for reading; all writes go to <shoot>/.shootstudio/.
 // The one network call is the update check, made here in Rust; the webview stays offline.
+// On Windows a release build is a windowed program, so no console window opens beside it.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 #[allow(dead_code)] // copied whole; not every function is used yet
 mod backup;
 mod cr2;
@@ -23,6 +25,8 @@ mod photocraft_select;
 mod pptx;
 mod retouch;
 mod see_through;
+#[cfg(windows)]
+mod windows_fonts;
 
 use retouch::{Retouching, Session, Stroke};
 use serde::Serialize;
@@ -209,7 +213,7 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
             file.write_all(bytes)?;
             file.sync_all()
         })
-        .and_then(|_| fs::rename(&temp, path))
+        .and_then(|_| creations::rename_over(&temp, path))
         .map_err(|e| format!("could not save {}: {e}", path.display()))
 }
 
@@ -1200,6 +1204,15 @@ fn show_output(path: String, folder: bool) -> Result<(), String> {
     if !path.is_file() || !["pdf", "png", "jpg"].contains(&ext.as_str()) {
         return Err("that file isn't there any more".into());
     }
+    // Windows: Explorer opens a file in its usual app, or opens its folder with the file picked out. The quotes are
+    // passed as written (raw_arg) because Explorer reads /select,"path" its own way, not the way Rust would quote it.
+    #[cfg(windows)]
+    let started = {
+        use std::os::windows::process::CommandExt;
+        let quoted = format!("\"{}\"", path.to_string_lossy().replace('/', "\\"));
+        std::process::Command::new("explorer").raw_arg(if folder { format!("/select,{quoted}") } else { quoted }).spawn()
+    };
+    #[cfg(not(windows))]
     let started = if folder {
         let shown = desktop::host("gdbus")
             .args(["call", "--session", "--dest", "org.freedesktop.FileManager1", "--object-path", "/org/freedesktop/FileManager1",
@@ -1221,6 +1234,7 @@ fn show_output(path: String, folder: bool) -> Result<(), String> {
 }
 
 /// file:///… for a path, with everything but plain letters, digits and -._~/ percent-encoded.
+#[cfg_attr(windows, allow(dead_code))] // Windows shows files through Explorer instead
 fn file_uri(path: &Path) -> String {
     let mut uri = String::from("file://");
     for b in path.to_string_lossy().bytes() {
@@ -1347,13 +1361,17 @@ fn save_create_settings(app: AppHandle, settings: Value) -> Result<(), String> {
 }
 
 /// Font families installed on this computer that can write English, for Create's font list.
-/// Asks fontconfig (`fc-list`), which every Linux desktop has; no list if it can't be run.
+/// Asks fontconfig (`fc-list`), which every Linux desktop has, or DirectWrite on Windows; no list if that fails.
 #[tauri::command]
 async fn system_fonts() -> Vec<String> {
-    let Ok(out) = desktop::host("fc-list").args(["--format", "%{family[0]}\n", ":lang=en"]).output() else {
-        return Vec::new();
+    #[cfg(windows)]
+    let listing = windows_fonts::listing().unwrap_or_default();
+    #[cfg(not(windows))]
+    let listing = match desktop::host("fc-list").args(["--format", "%{family[0]}\n", ":lang=en"]).output() {
+        Ok(out) => String::from_utf8_lossy(&out.stdout).into_owned(),
+        Err(_) => return Vec::new(),
     };
-    font_families(&String::from_utf8_lossy(&out.stdout))
+    font_families(&listing)
 }
 
 /// One name per family, sorted the way a person reads them; hidden (`.`-named) and overlong names skipped.
@@ -1378,14 +1396,14 @@ fn app_version(app: AppHandle) -> String {
 #[derive(Default)]
 struct PendingUpdate(Mutex<Option<Update>>);
 
-/// Testing: KB_STUDIO_UPDATE_URL=<https latest.json url> checks there instead and accepts a
-/// self-signed certificate. The download must still carry a signature from our key.
+/// Testing: KB_STUDIO_UPDATE_URL=<https latest.json url> checks there instead. For a self-signed
+/// test feed, point SSL_CERT_FILE at its certificate (PEM) so it is trusted without turning off
+/// certificate checks. The download must still carry a signature from our key.
 fn updater(app: &AppHandle) -> tauri_plugin_updater::Result<Updater> {
     let builder = app.updater_builder();
     match std::env::var("KB_STUDIO_UPDATE_URL") {
         Ok(url) if !url.is_empty() => builder
             .endpoints(vec![url.parse::<tauri::Url>()?])?
-            .configure_client(|client| client.danger_accept_invalid_certs(true))
             .build(),
         _ => builder.build(),
     }
@@ -1759,6 +1777,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)] // symlinks need extra rights on Windows
     fn state_symlinks_cannot_redirect_writes() {
         use std::os::unix::fs::symlink;
         let (dir, outside) = (temp_dir("links"), temp_dir("outside"));
@@ -2053,8 +2072,11 @@ mod tests {
             assert!(write_export(&d, &folder, "a.jpg", true, b"x").is_err(), "{folder}");
         }
         assert!(!shoot.join(STATE_DIR).join("out").exists());
-        std::os::unix::fs::symlink(shoot.join(STATE_DIR), dir.join("sneaky")).unwrap();
-        assert!(write_export(&d, &dir.join("sneaky").display().to_string(), "a.jpg", true, b"x").is_err(), "a link into our state");
+        #[cfg(unix)] // symlinks need extra rights on Windows
+        {
+            std::os::unix::fs::symlink(shoot.join(STATE_DIR), dir.join("sneaky")).unwrap();
+            assert!(write_export(&d, &dir.join("sneaky").display().to_string(), "a.jpg", true, b"x").is_err(), "a link into our state");
+        }
         for name in ["", ".jpg", ".hidden.jpg", "a/b.jpg", "../a.jpg", "a.png", "a.jpg.exe"] {
             assert!(write_export(&d, &o, name, true, b"x").is_err(), "{name}");
         }
@@ -2102,6 +2124,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)] // symlinks need extra rights on Windows
     fn recipe_symlinks_cannot_redirect_writes() {
         use std::os::unix::fs::symlink;
         let (dir, outside) = (temp_dir("recipe-links"), temp_dir("recipe-outside"));

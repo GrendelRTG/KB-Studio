@@ -49,6 +49,22 @@ pub fn write(dir: &Path, name: &str, ext: &str, bytes: &[u8]) -> Result<PathBuf,
     Ok(path)
 }
 
+/// Put a finished temp file in place of `to`. Linux replaces a file in one step whatever else has it open. Windows
+/// refuses ("Access denied") while another save of the same name, or a virus scan of the file just written, has it
+/// open for a moment, so there it tries again for up to a second before giving up.
+pub fn rename_over(from: &Path, to: &Path) -> std::io::Result<()> {
+    let mut tries = 0;
+    loop {
+        match fs::rename(from, to) {
+            Err(e) if cfg!(windows) && e.kind() == std::io::ErrorKind::PermissionDenied && tries < 50 => {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            result => return result,
+        }
+    }
+}
+
 /// The write itself, with the filling of the temp file passed in so a test can fail it halfway.
 fn write_with(path: &Path, fill: impl FnOnce(&mut fs::File) -> std::io::Result<()>) -> Result<(), String> {
     // One temp name per write, unique across processes too (pid) and across crashes (retry past leftovers),
@@ -64,7 +80,7 @@ fn write_with(path: &Path, fill: impl FnOnce(&mut fs::File) -> std::io::Result<(
             Err(e) => return Err(format!("could not save {}: {e}", path.display())),
         }
     };
-    let result = fill(&mut file).and_then(|_| file.sync_all()).and_then(|_| fs::rename(&temp, path));
+    let result = fill(&mut file).and_then(|_| file.sync_all()).and_then(|_| rename_over(&temp, path));
     if result.is_err() {
         let _ = fs::remove_file(&temp);
     }
