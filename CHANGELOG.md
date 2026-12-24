@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-- KB Studio runs on Windows 10 and 11. Each release has a Windows installer (`KB.Studio_<version>_x64-setup.exe`) next to the AppImage; it installs for one Windows account without an administrator password, and updates itself from the same "Update now" bar. Open and Show in folder after a download use Explorer, and pictures dragged in from Explorer land where they are dropped. Nothing changes on Linux.
+- KB Studio runs on Windows 10 and 11. Each release has a Windows installer (`KB.Studio_<version>_x64-setup.exe`) next to the AppImage; it installs for one Windows account without an administrator password, and updates itself from the same "Update now" bar. Open and Show in folder after a download use Explorer, and pictures dragged in from Explorer land where they are dropped. The font menu lists the fonts installed on the PC. Nothing changes on Linux.
+
+## 1.3.0
+
+- Create's font menu lists the fonts installed on this computer under On this computer, after KB Studio's own eleven: Microsoft's fonts, JetBrains Mono, or any font you install. Any of them can be a favourite (★). PDFs and prints show them too, because each page is drawn into a picture first. A design that uses one shows a stand-in font on a computer that doesn't have it.
+- Updates now come from the repository's current address.
 
 ## 1.2.0
 

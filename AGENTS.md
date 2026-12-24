@@ -40,7 +40,7 @@ Needs Rust, Node.js, Chromium and Tauri 2 Linux system libraries (README.md, Dev
 - `src-tauri/src/cutout.rs`, `effects.rs`, `faces.rs`, `focus.rs`, `reshape.rs`,
   `see_through.rs`, `straighten.rs`: Create's photo tools (Cut out, Effects, Faces, Edit photo).
 - `src-tauri/src/creations.rs`, `pptx.rs`, `backup.rs`: designs, imports and backups;
-  `desktop.rs`: AppImage menu entry and dock pin.
+  `desktop.rs`: AppImage menu entry and dock pin; `windows_fonts.rs`: installed fonts on Windows.
 - Large files: `main.rs` and `create.js` (~2,200 lines), `app.js` (~1,200),
   `photocraft_remove.rs` (~1,400), `ui-check.cjs` (~3,300). Locate the symbol first,
   then read a relevant line range with `sed -n 'START,ENDp'`; do not read them whole.

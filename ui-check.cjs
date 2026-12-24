@@ -97,6 +97,7 @@ window.__TAURI__ = { core: { Channel: class { onmessage() {} }, invoke: async (c
   if (command === 'read_dropped') return window.droppedPng.arrayBuffer();
   if (command === 'read_clipboard_image') return window.nativeClipboardPng?.arrayBuffer() ?? new ArrayBuffer(0);
   if (command === 'print_page') { window.printed = (window.printed || 0) + 1; window.printPaper = [args.width, args.height]; return null; }
+  if (command === 'system_fonts') return ['Carlito', 'JetBrains Mono', 'Lexend'];
   if (command === 'load_create_settings') return JSON.parse(disk.createSettings || 'null');
   if (command === 'save_create_settings') { disk.createSettings = JSON.stringify(args.settings); return null; }
   if (command === 'read_pptx') { if (!(args instanceof Uint8Array)) throw 'read_pptx needs the file as its body'; if (!window.pptxPackage) throw "this is not a PowerPoint file"; return JSON.parse(JSON.stringify(window.pptxPackage)); }
@@ -1181,7 +1182,8 @@ const test = `<script>
     homeTemplates().find(b => b.textContent === 'My Behaviour chart 2').click();
     await until(() => mode === 'create' && design.title === 'My My Behaviour chart 2' && board.getObjects().length > 5, 'a saved template makes a new design');
     // Fonts.
-    step([...$('#prop-font').options].map(o => o.value).join() === FONTS.join() && FONTS.length === 11, 'eleven fonts are offered');
+    step([...$('#prop-font').options].map(o => o.value).join() === [...FONTS, 'Carlito', 'JetBrains Mono'].join() && FONTS.length === 11, 'eleven fonts are offered, then the installed ones');
+    step($('#prop-font optgroup')?.label === 'On this computer' && [...$('#prop-font optgroup').children].map(o => o.value).join() === 'Carlito,JetBrains Mono', 'installed fonts sit under On this computer, without repeating a bundled one');
     step(FONTS.every(f => document.fonts.check('16px "' + f + '"')), 'all eleven fonts are loaded');
     $('#add-text').click(); board.getActiveObject().exitEditing?.();
     const words = board.getActiveObject();
@@ -1189,6 +1191,12 @@ const test = `<script>
     step(words.fontFamily === 'Fredoka', 'the font menu changes the text');
     $('#prop-fav').click();
     step(settings.fonts.join() === 'Fredoka' && JSON.parse(disk.createSettings).fonts.join() === 'Fredoka' && $('#prop-font').options[0].value === 'Fredoka', 'a favourite font is saved and listed first');
+    put($('#prop-font'), 'JetBrains Mono', 'change');
+    step(words.fontFamily === 'JetBrains Mono', 'an installed font changes the text');
+    $('#prop-fav').click();
+    step(settings.fonts.join() === 'JetBrains Mono,Fredoka' && $('#prop-font').options[0].value === 'JetBrains Mono' && [...$('#prop-font optgroup').children].map(o => o.value).join() === 'Carlito', 'an installed font can be a favourite, listed first');
+    $('#prop-fav').click(); put($('#prop-font'), 'Fredoka', 'change');
+    step(settings.fonts.join() === 'Fredoka' && words.fontFamily === 'Fredoka', 'taking the favourite back puts it under On this computer again');
     // Saved colours.
     put($('#prop-fill'), '#12ab34', 'input');
     $('#colour-save').click();
